@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slot Machine TMA</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: var(--tg-theme-bg-color, #fff);
+            color: var(--tg-theme-text-color, #000);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .slot-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            background: #444;
+            padding: 20px;
+            border-radius: 10px;
+            border: 5px solid #ffd700;
+        }
+
+        .reel {
+            width: 60px;
+            height: 80px;
+            background: white;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        .btn-spin {
+            padding: 15px 30px;
+            font-size: 18px;
+            background-color: var(--tg-theme-button-color, #248b65);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .btn-spin:disabled { opacity: 0.5; }
+
+        #result {
+            margin-top: 20px;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Удачи, <span id="user-name">Игрок</span>!</h2>
+
+    <div class="slot-container">
+        <div id="reel1" class="reel">🎰</div>
+        <div id="reel2" class="reel">🎰</div>
+        <div id="reel3" class="reel">🎰</div>
+    </div>
+
+    <button id="spin-button" class="btn-spin" onclick="spin()">Крутить!</button>
+    <div id="result"></div>
+
+    <script>
+        // Инициализация Telegram Web App
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Разворачиваем приложение на весь экран
+
+        // Отображаем имя пользователя из Telegram
+        if (tg.initDataUnsafe?.user) {
+            document.getElementById('user-name').innerText = tg.initDataUnsafe.user.first_name;
+        }
+
+        const symbols = ['🍎', '🍋', '🍒', '💎', '7️⃣'];
+        const reels = [
+            document.getElementById('reel1'),
+            document.getElementById('reel2'),
+            document.getElementById('reel3')
+        ];
+        const resultDiv = document.getElementById('result');
+        const spinBtn = document.getElementById('spin-button');
+
+        function spin() {
+            spinBtn.disabled = true;
+            resultDiv.innerText = "Вращаем...";
+            
+            let counts = 0;
+            const interval = setInterval(() => {
+                reels.forEach(reel => {
+                    const randomSymbol = symbols[Math.floor(Math.random() * symbols.length)];
+                    reel.innerText = randomSymbol;
+                });
+                counts++;
+                
+                if (counts > 15) {
+                    clearInterval(interval);
+                    finalizeResult();
+                }
+            }, 100);
+        }
+
+        function finalizeResult() {
+            const results = reels.map(() => symbols[Math.floor(Math.random() * symbols.length)]);
+            
+            reels.forEach((reel, i) => {
+                reel.innerText = results[i];
+            });
+
+            if (results[0] === results[1] && results[1] === results[2]) {
+                resultDiv.innerText = "🎉 ДЖЕКПОТ! 🎉";
+                tg.HapticFeedback.notificationOccurred('success'); // Вибрация при победе
+            } else {
+                resultDiv.innerText = "Попробуй еще раз!";
+                tg.HapticFeedback.impactOccurred('light'); // Легкая вибрация
+            }
+            
+            spinBtn.disabled = false;
+        }
+    </script>
+</body>
+</html>
